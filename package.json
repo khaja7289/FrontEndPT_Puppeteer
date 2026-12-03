@@ -1,0 +1,23 @@
+{
+  "name": "frontend-perf-framework",
+  "version": "1.0.0",
+  "description": "Reusable Puppeteer frontend performance testing framework with Core Web Vitals, step timings, throttling, budgets, HTML/JSON reporting, and Chrome Recorder converter.",
+  "main": "src/cli.js",
+  "scripts": {
+    "convert": "node src/cli.js convert",
+    "test:perf": "node src/cli.js run",
+    "test:all": "node src/cli.js run-all"
+  },
+  "keywords": [
+    "puppeteer",
+    "performance",
+    "core-web-vitals",
+    "frontend-testing",
+    "chrome-recorder"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "puppeteer-core": "^23.6.0"
+  }
+}
