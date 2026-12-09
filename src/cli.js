@@ -46,6 +46,9 @@ function buildOverrides(flags) {
   if (flags.trace !== undefined) {
     overrides.trace = flags.trace !== 'false';
   }
+  if (flags.lighthouse !== undefined) {
+    overrides.lighthouse = flags.lighthouse !== 'false';
+  }
   return overrides;
 }
 
@@ -59,7 +62,7 @@ Frontend Performance Testing Framework CLI
 
 Usage:
   node src/cli.js convert <raw-recorder.js> [--name <test-name>] [--out <output.perf.js>]
-  node src/cli.js run <test-name-or-path> [--iterations 3] [--profile desktop|4g|fast3g|slow3g] [--cache cold|warm|both] [--headless true|false] [--trace]
+  node src/cli.js run <test-name-or-path> [--iterations 3] [--profile desktop|4g|fast3g|slow3g] [--cache cold|warm|both] [--headless true|false] [--trace] [--lighthouse]
   node src/cli.js run-all [same flags as run]
 `);
     process.exit(0);

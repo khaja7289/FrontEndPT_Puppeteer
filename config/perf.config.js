@@ -62,6 +62,7 @@ function getConfig(overrides = {}) {
     networkProfile,
     timeoutMs: Number(overrides.timeoutMs || process.env.TIMEOUT_MS || 30000),
     trace: overrides.trace !== undefined ? overrides.trace : process.env.TRACE === 'true',
+    lighthouse: overrides.lighthouse !== undefined ? overrides.lighthouse : process.env.LIGHTHOUSE === 'true',
     chromePath: process.env.CHROME_PATH || process.env.PUPPETEER_EXECUTABLE_PATH || '',
     budgets: {
       ...DEFAULT_BUDGETS,

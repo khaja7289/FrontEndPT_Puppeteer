@@ -37,6 +37,7 @@ async function runPerfTest(testModule, cliOverrides = {}) {
   const reportDir = path.resolve(process.cwd(), 'reports', `${timestamp}_${testName}`);
   const screenshotDir = path.join(reportDir, 'screenshots');
   const traceDir = path.join(reportDir, 'traces');
+  const lighthouseDir = path.join(reportDir, 'lighthouse');
 
   const schedule = resolveCacheSchedule(config.iterations, config.cacheMode);
   const iterationResults = [];
@@ -66,6 +67,17 @@ async function runPerfTest(testModule, cliOverrides = {}) {
         await page.tracing.start({ path: tracePath, screenshots: true });
       }
 
+      let lhFlow = null;
+      let lighthouseReportPath = null;
+      if (config.lighthouse) {
+        const lhApi = await import('lighthouse');
+        lhFlow = await lhApi.startFlow(page, {
+          name: `${testName} (iter ${iterNum})`,
+          config: lhApi.desktopConfig,
+          flags: { screenEmulation: { disabled: true } },
+        });
+      }
+
       const steps = [];
       let iterError = null;
       const iterStart = performance.now();
@@ -75,11 +87,18 @@ async function runPerfTest(testModule, cliOverrides = {}) {
         config,
         iteration: iterNum,
         cacheType,
-        step: async (stepName, fn) => {
+        lhFlow,
+        step: async (stepName, fn, stepOptions = {}) => {
           const start = performance.now();
           let status = 'passed';
           let errorMsg = null;
+          const lhMode = stepOptions.lh; // 'navigation' | 'timespan' | undefined
           try {
+            if (lhFlow && lhMode === 'navigation') {
+              await lhFlow.startNavigation({ name: stepName });
+            } else if (lhFlow && lhMode === 'timespan') {
+              await lhFlow.startTimespan({ name: stepName });
+            }
             await fn(page, ctx);
           } catch (err) {
             status = 'failed';
@@ -92,6 +111,11 @@ async function runPerfTest(testModule, cliOverrides = {}) {
             await page.screenshot({ path: shotPath, fullPage: true }).catch(() => {});
             throw err;
           } finally {
+            if (lhFlow && lhMode === 'navigation') {
+              await lhFlow.endNavigation().catch(() => {});
+            } else if (lhFlow && lhMode === 'timespan') {
+              await lhFlow.endTimespan().catch(() => {});
+            }
             const duration = Number((performance.now() - start).toFixed(2));
             steps.push({ name: stepName, duration, status, error: errorMsg });
           }
@@ -107,6 +131,17 @@ async function runPerfTest(testModule, cliOverrides = {}) {
         if (config.trace) {
           await page.tracing.stop().catch(() => {});
         }
+        if (lhFlow) {
+          try {
+            const lhHtml = await lhFlow.generateReport();
+            fs.mkdirSync(lighthouseDir, { recursive: true });
+            lighthouseReportPath = path.join(lighthouseDir, `iter-${iterNum}.flow.report.html`);
+            fs.writeFileSync(lighthouseReportPath, lhHtml, 'utf8');
+            console.log(`[${testName}] Lighthouse report saved: ${lighthouseReportPath}`);
+          } catch (lhErr) {
+            console.error(`[${testName}] Failed to generate Lighthouse report: ${lhErr.message}`);
+          }
+        }
       }
 
       const totalDuration = Number((performance.now() - iterStart).toFixed(2));
@@ -119,6 +154,7 @@ async function runPerfTest(testModule, cliOverrides = {}) {
         steps,
         pageMetrics,
         tracePath,
+        lighthouseReportPath,
         error: iterError,
       });
 
